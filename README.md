@@ -130,10 +130,10 @@ See `privacy_policy.md` for more details.
 
 ## 💖 Support the Project
 
-If you enjoy this extension, consider supporting the development:
+This is just a remix for github.
+If you enjoy this extension, consider supporting the original developer:
 
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/mettignis)
-
+[![Github](https://github.com/MettiFire/elden_mail_banner)](https://github.com/MettiFire/elden_mail_banner)
 ---
 
 ## ✨ Credits & Disclaimer
