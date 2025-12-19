@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "Elden PR",
+  "version": "1.0.0",
+  "description": "Shows an Elden Ring banner when you create a Pull Request on GitHub",
+  "permissions": ["storage"],
+  "action": {
+    "default_popup": "src/popup.html",
+    "default_icon": {
+      "48": "src/assets/icon.png"
+    }
+  },
+  "host_permissions": [
+    "https://github.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://github.com/*"
+      ],
+      "js": ["src/content.js"],
+      "css": ["src/style.css"],
+      "all_frames": true
+    }
+  ],
+  "icons": {
+    "48": "src/assets/icon.png"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["src/assets/pr_achieved_yellow.png", "src/assets/pr_achieved_blue.png", "src/assets/pr_achieved_red.png", "src/assets/elden_ring_sound.mp3", "src/assets/Mantinia.otf"],
+      "matches": [
+        "https://github.com/*"
+      ]
+    }
+  ]
+}
