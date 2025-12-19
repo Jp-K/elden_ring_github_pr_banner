@@ -14,19 +14,11 @@ let soundEnabled = true;
 let bannerColor = "yellow";
 
 // load preferences without rewriting saved preferences 
-const loadPrefs = async () => {
-  if (storage.get.length === 1) {
-    // Chrome callback
-    storage.sync.get(["soundEnabled", "bannerColor"], (res) => {
-      soundEnabled = res.soundEnabled !== undefined ? res.soundEnabled : true;
-      bannerColor = res.bannerColor || "yellow";
-    });
-  } else {
-    // Firefox promise
-    const res = await storage.sync.get(["soundEnabled", "bannerColor"]);
+const loadPrefs = () => {
+  storage.sync.get(["soundEnabled", "bannerColor"], (res) => {
     soundEnabled = res.soundEnabled !== undefined ? res.soundEnabled : true;
     bannerColor = res.bannerColor || "yellow";
-  }
+  });
 };
 loadPrefs();
 
