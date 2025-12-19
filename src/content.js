@@ -6,24 +6,8 @@ const storage = (typeof browser !== "undefined") ? browser.storage : chrome.stor
 // pre-load sound file
 const soundUrl = chrome.runtime.getURL("src/assets/elden_ring_sound.mp3");
 
-// keywords for "Create pull request" button in various languages
-const createPRKeywords = [
-  "Create pull request",
-  "Create Pull Request",
-  "Criar pull request",
-  "Crear solicitud de incorporación de cambios",
-  "Créer une demande de tirage",
-  "Pull-Request erstellen",
-  "プルリクエストを作成",
-  "创建拉取请求",
-  "創建拉取請求",
-  "풀 리퀘스트 생성",
-  "Создать запрос на включение",
-  "Merge pull request",
-  "Confirm merge",
-  "Squash and merge",
-  "Rebase and merge"
-];
+// Storage key for pending PR celebration
+const PENDING_PR_KEY = "eldenPendingPRCelebration";
 
 // default settings
 let soundEnabled = true;
@@ -74,20 +58,62 @@ function showEldenRingBanner() {
   }, 3000);
 }
 
-// Track if banner was already shown to avoid duplicates
-let bannerShownForCurrentPR = false;
+// Check if we're on a PR page that was just created
+function isPRPage() {
+  return /\/pull\/\d+/.test(location.pathname);
+}
 
-// Reset tracking when URL changes (navigating to a new PR page)
-let lastUrl = location.href;
-const urlObserver = new MutationObserver(() => {
-  if (location.href !== lastUrl) {
-    lastUrl = location.href;
-    bannerShownForCurrentPR = false;
-  }
-});
-urlObserver.observe(document.body, { childList: true, subtree: true });
+// Check if we're on PR creation page (compare page)
+function isPRCreationPage() {
+  return location.pathname.includes('/compare/') || 
+         location.pathname.includes('/pull/new');
+}
 
-// GitHub PR observer
+// Mark that a PR celebration is pending (before page refresh)
+function setPendingCelebration() {
+  const timestamp = Date.now();
+  storage.local.set({ [PENDING_PR_KEY]: timestamp });
+  console.log("Elden PR: Set pending celebration");
+}
+
+// Check and trigger celebration if pending
+function checkPendingCelebration() {
+  storage.local.get([PENDING_PR_KEY], (res) => {
+    const pendingTimestamp = res[PENDING_PR_KEY];
+    if (pendingTimestamp && isPRPage()) {
+      const timeDiff = Date.now() - pendingTimestamp;
+      if (timeDiff < 30000) {
+        console.log("Elden PR: PR created successfully! Showing celebration!");
+        storage.local.remove(PENDING_PR_KEY);
+        setTimeout(showEldenRingBanner, 500);
+      } else {
+        // Expired, clear it
+        storage.local.remove(PENDING_PR_KEY);
+      }
+    }
+  });
+}
+
+// keywords for "Create pull request" button in various languages
+const createPRKeywords = [
+  "Create pull request",
+  "Create Pull Request",
+  "Criar pull request",
+  "Crear solicitud de incorporación de cambios",
+  "Créer une demande de tirage",
+  "Pull-Request erstellen",
+  "プルリクエストを作成",
+  "创建拉取请求",
+  "創建拉取請求",
+  "풀 리퀘스트 생성",
+  "Создать запрос на включение",
+  "Merge pull request",
+  "Confirm merge",
+  "Squash and merge",
+  "Rebase and merge"
+];
+
+// GitHub PR observer - attach listeners to PR creation buttons
 const githubObserver = new MutationObserver(() => {
   // Look for "Create pull request" button on PR creation page
   document.querySelectorAll('button, [role="button"], .btn-primary').forEach(btn => {
@@ -107,10 +133,9 @@ const githubObserver = new MutationObserver(() => {
 
     if ((isCreatePRBtn || isGitHubSubmit) && !btn.dataset.eldenRingAttached) {
       btn.addEventListener("click", () => {
-        if (!bannerShownForCurrentPR) {
-          bannerShownForCurrentPR = true;
-          setTimeout(showEldenRingBanner, 1000);
-        }
+        // Instead of showing banner immediately, set a pending flag
+        // The banner will show after the page redirects to the created PR
+        setPendingCelebration();
       });
       btn.dataset.eldenRingAttached = "true";
       console.log("Elden PR: Attached listener to button:", text);
@@ -121,10 +146,7 @@ const githubObserver = new MutationObserver(() => {
   document.querySelectorAll('form[action*="/pull"]').forEach(form => {
     if (!form.dataset.eldenRingFormAttached) {
       form.addEventListener("submit", () => {
-        if (!bannerShownForCurrentPR) {
-          bannerShownForCurrentPR = true;
-          setTimeout(showEldenRingBanner, 1000);
-        }
+        setPendingCelebration();
       });
       form.dataset.eldenRingFormAttached = "true";
       console.log("Elden PR: Attached listener to PR form");
@@ -134,7 +156,11 @@ const githubObserver = new MutationObserver(() => {
 
 githubObserver.observe(document.body, { childList: true, subtree: true });
 
-// Also check on page load for PR pages
+// Check for pending celebration on page load (after PR was created)
+checkPendingCelebration();
+
+// Also check on DOMContentLoaded
 document.addEventListener('DOMContentLoaded', () => {
-  console.log("Elden PR: DOM Content Loaded, checking for PR buttons...");
+  console.log("Elden PR: DOM Content Loaded, checking for pending celebration...");
+  checkPendingCelebration();
 });
